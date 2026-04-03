@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Fridge Recipe AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --cream: #FAF7F2;
+    --warm-white: #FFFDF9;
+    --ink: #1A1510;
+    --ink-muted: #6B6259;
+    --ink-faint: #B8AFA6;
+    --accent: #C84B2F;
+    --accent-light: #F5E8E4;
+    --green: #3A7D44;
+    --green-light: #E8F2EA;
+    --gold: #C9952A;
+    --gold-light: #FBF3E0;
+    --blue: #2A6FC9;
+    --blue-light: #E4EEF9;
+    --purple: #7A3FC9;
+    --purple-light: #F0E8FA;
+    --border: rgba(26,21,16,0.1);
+    --shadow: 0 2px 16px rgba(26,21,16,0.07);
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--ink); min-height: 100vh; }
+
+  /* Hero */
+  .hero { background: var(--ink); padding: 2.5rem 1.5rem 2rem; text-align: center; position: relative; overflow: hidden; }
+  .hero::before { content:''; position:absolute; top:-60px; right:-80px; width:300px; height:300px; background:radial-gradient(circle,rgba(200,75,47,0.15) 0%,transparent 70%); pointer-events:none; }
+  .hero-eyebrow { font-size:11px; font-weight:500; letter-spacing:.18em; text-transform:uppercase; color:var(--accent); margin-bottom:12px; }
+  .hero-title { font-family:'Playfair Display',serif; font-size:clamp(1.8rem,5vw,2.8rem); font-weight:700; color:var(--warm-white); line-height:1.2; margin-bottom:10px; }
+  .hero-title span { color:var(--accent); font-style:italic; }
+  .hero-sub { font-size:14px; font-weight:300; color:rgba(255,253,249,0.55); max-width:340px; margin:0 auto; line-height:1.6; }
+
+  /* Main */
+  .main { max-width: 640px; margin: 0 auto; padding: 1.75rem 1.25rem 4rem; }
+  .section-label { font-size:11px; font-weight:500; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:10px; }
+
+  /* Goal selector */
+  .goal-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:1.75rem; }
+  .goal-btn { display:flex; flex-direction:column; align-items:center; gap:4px; padding:12px 8px; border:1px solid var(--border); border-radius:12px; background:var(--warm-white); cursor:pointer; transition:all .15s; user-select:none; }
+  .goal-btn:hover { border-color:var(--accent); }
+  .goal-btn.active { border-color:var(--accent); background:var(--accent-light); }
+  .goal-btn.active .goal-label { color:var(--accent); }
+  .goal-icon { font-size:20px; }
+  .goal-label { font-size:13px; font-weight:500; color:var(--ink-muted); }
+  .goal-desc { font-size:11px; color:var(--ink-faint); text-align:center; line-height:1.4; }
+  .goal-btn.active .goal-desc { color:rgba(200,75,47,0.7); }
+
+  /* Quick chips */
+  .quick-chips { display:flex; flex-wrap:wrap; gap:7px; margin-bottom:1.5rem; }
+  .chip { font-size:13px; padding:6px 13px; border-radius:100px; border:1px solid var(--border); background:var(--warm-white); color:var(--ink-muted); cursor:pointer; transition:all .15s; user-select:none; }
+  .chip:hover { border-color:var(--accent); color:var(--accent); background:var(--accent-light); }
+  .chip.active { background:var(--ink); color:var(--warm-white); border-color:var(--ink); }
+
+  /* Input */
+  .input-row { display:flex; gap:8px; margin-bottom:1rem; }
+  .input-row input { flex:1; font-family:'DM Sans',sans-serif; font-size:14px; padding:11px 16px; border:1px solid var(--border); border-radius:10px; background:var(--warm-white); color:var(--ink); outline:none; transition:border-color .15s; }
+  .input-row input:focus { border-color:var(--accent); }
+  .input-row input::placeholder { color:var(--ink-faint); }
+  .add-btn { font-family:'DM Sans',sans-serif; font-size:13px; font-weight:500; padding:11px 18px; background:var(--warm-white); border:1px solid var(--border); border-radius:10px; color:var(--ink); cursor:pointer; transition:all .15s; white-space:nowrap; }
+  .add-btn:hover { background:var(--ink); color:var(--warm-white); border-color:var(--ink); }
+
+  /* Tags */
+  .tag-list { display:flex; flex-wrap:wrap; gap:7px; min-height:32px; margin-bottom:1.75rem; padding:4px 0; }
+  .tag { display:flex; align-items:center; gap:6px; background:var(--green-light); color:var(--green); font-size:13px; font-weight:500; padding:5px 12px; border-radius:100px; border:1px solid rgba(58,125,68,0.2); animation:tagIn .2s ease; }
+  @keyframes tagIn { from{opacity:0;transform:scale(.85)} to{opacity:1;transform:scale(1)} }
+  .tag-remove { background:none; border:none; color:var(--green); cursor:pointer; font-size:16px; line-height:1; padding:0; opacity:.6; transition:opacity .15s; }
+  .tag-remove:hover { opacity:1; }
+  .tag-empty { font-size:13px; color:var(--ink-faint); align-self:center; }
+
+  .divider { border:none; border-top:1px solid var(--border); margin:0 0 1.75rem; }
+
+  /* Gen button */
+  .gen-btn { width:100%; font-family:'Playfair Display',serif; font-size:17px; font-weight:600; font-style:italic; padding:16px; background:var(--accent); color:white; border:none; border-radius:12px; cursor:pointer; transition:all .2s; }
+  .gen-btn:hover { opacity:.92; }
+  .gen-btn:active { transform:scale(.99); }
+  .gen-btn:disabled { background:var(--ink-faint); cursor:not-allowed; }
+
+  /* Loading */
+  .loading-state { text-align:center; padding:3rem 1rem; }
+  .loading-dots { display:flex; justify-content:center; gap:6px; margin-bottom:16px; }
+  .dot { width:8px; height:8px; background:var(--accent); border-radius:50%; animation:bounce 1.2s infinite ease-in-out; }
+  .dot:nth-child(2){animation-delay:.2s} .dot:nth-child(3){animation-delay:.4s}
+  @keyframes bounce { 0%,80%,100%{transform:scale(.6);opacity:.4} 40%{transform:scale(1);opacity:1} }
+  .loading-text { font-family:'Playfair Display',serif; font-size:16px; font-style:italic; color:var(--ink-muted); }
+
+  /* Results */
+  .results { margin-top:2.5rem; }
+  .results-header { display:flex; align-items:baseline; gap:10px; margin-bottom:1.25rem; }
+  .results-title { font-family:'Playfair Display',serif; font-size:20px; font-weight:600; }
+  .results-count { font-size:12px; color:var(--ink-faint); }
+
+  /* Recipe card */
+  .recipe-card { background:var(--warm-white); border:1px solid var(--border); border-radius:16px; padding:1.5rem; margin-bottom:14px; box-shadow:var(--shadow); animation:cardIn .35s ease forwards; opacity:0; }
+  @keyframes cardIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+  .recipe-card:nth-child(1){animation-delay:.05s} .recipe-card:nth-child(2){animation-delay:.15s} .recipe-card:nth-child(3){animation-delay:.25s}
+  .recipe-name { font-family:'Playfair Display',serif; font-size:18px; font-weight:600; margin-bottom:6px; }
+  .recipe-desc { font-size:14px; color:var(--ink-muted); line-height:1.6; margin-bottom:14px; font-weight:300; }
+  .meta-row { display:flex; gap:7px; flex-wrap:wrap; margin-bottom:14px; }
+  .badge { font-size:11px; font-weight:500; letter-spacing:.05em; padding:4px 10px; border-radius:100px; }
+  .badge-time { background:var(--gold-light); color:var(--gold); border:1px solid rgba(201,149,42,.2); }
+  .badge-easy { background:var(--green-light); color:var(--green); border:1px solid rgba(58,125,68,.2); }
+  .badge-medium { background:var(--gold-light); color:var(--gold); border:1px solid rgba(201,149,42,.2); }
+  .badge-hard { background:var(--accent-light); color:var(--accent); border:1px solid rgba(200,75,47,.2); }
+  .badge-cal { background:var(--cream); color:var(--ink-muted); border:1px solid var(--border); }
+  .badge-protein { background:var(--blue-light); color:var(--blue); border:1px solid rgba(42,111,201,.2); }
+
+  /* Card actions */
+  .card-actions { display:flex; gap:10px; flex-wrap:wrap; }
+  .action-btn { font-family:'DM Sans',sans-serif; font-size:13px; font-weight:500; padding:7px 14px; border-radius:8px; border:1px solid var(--border); background:var(--cream); color:var(--ink-muted); cursor:pointer; transition:all .15s; }
+  .action-btn:hover { background:var(--ink); color:var(--warm-white); border-color:var(--ink); }
+  .action-btn.active { background:var(--ink); color:var(--warm-white); border-color:var(--ink); }
+
+  /* Steps */
+  .steps-list { display:none; margin-top:14px; border-top:1px solid var(--border); padding-top:14px; }
+  .steps-list.visible { display:block; }
+  .step-item { display:flex; gap:12px; margin-bottom:10px; font-size:13px; color:var(--ink-muted); line-height:1.55; font-weight:300; }
+  .step-item:last-child { margin-bottom:0; }
+  .step-num { flex-shrink:0; width:22px; height:22px; background:var(--ink); color:var(--warm-white); border-radius:50%; font-size:11px; font-weight:500; display:flex; align-items:center; justify-content:center; margin-top:1px; }
+
+  /* Shopping list panel */
+  .shopping-panel { display:none; margin-top:14px; border-top:1px solid var(--border); padding-top:14px; }
+  .shopping-panel.visible { display:block; }
+  .shopping-title { font-size:13px; font-weight:500; color:var(--ink); margin-bottom:10px; }
+  .shop-item { display:flex; align-items:center; gap:10px; padding:7px 0; border-bottom:1px solid var(--border); font-size:13px; color:var(--ink-muted); }
+  .shop-item:last-child { border-bottom:none; }
+  .shop-check { width:16px; height:16px; border:1px solid var(--border); border-radius:4px; flex-shrink:0; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all .15s; background:var(--warm-white); }
+  .shop-check.checked { background:var(--green); border-color:var(--green); }
+  .shop-check.checked::after { content:'✓'; font-size:10px; color:white; }
+  .shop-item.checked-item { text-decoration:line-through; opacity:.5; }
+  .shop-note { font-size:11px; color:var(--ink-faint); margin-top:8px; }
+
+  /* Global shopping list */
+  .global-shop { background:var(--warm-white); border:1px solid var(--border); border-radius:16px; padding:1.5rem; margin-top:2rem; box-shadow:var(--shadow); animation:cardIn .35s ease .3s forwards; opacity:0; }
+  .global-shop-title { font-family:'Playfair Display',serif; font-size:18px; font-weight:600; margin-bottom:4px; }
+  .global-shop-sub { font-size:13px; color:var(--ink-faint); margin-bottom:1rem; font-weight:300; }
+  .shop-category { margin-bottom:14px; }
+  .shop-cat-label { font-size:11px; font-weight:500; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-faint); margin-bottom:8px; }
+  .copy-btn { width:100%; margin-top:14px; font-family:'DM Sans',sans-serif; font-size:13px; font-weight:500; padding:10px; border:1px solid var(--border); border-radius:8px; background:var(--cream); color:var(--ink-muted); cursor:pointer; transition:all .15s; }
+  .copy-btn:hover { background:var(--ink); color:var(--warm-white); border-color:var(--ink); }
+
+  .state-msg { text-align:center; padding:2rem; font-size:14px; color:var(--ink-muted); }
+  .footer { text-align:center; padding:1.5rem; font-size:11px; color:var(--ink-faint); letter-spacing:.05em; border-top:1px solid var(--border); margin-top:2rem; }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <p class="hero-eyebrow">AI Kitchen Assistant</p>
+  <h1 class="hero-title">What's in your <span>fridge?</span></h1>
+  <p class="hero-sub">Tell us your goal, add your ingredients — get personalized recipes + a shopping list.</p>
+</div>
+
+<div class="main">
+
+  <!-- Goal selector -->
+  <p class="section-label">Your goal</p>
+  <div class="goal-grid">
+    <div class="goal-btn" id="goal-normal" onclick="setGoal('normal', this)">
+      <span class="goal-icon">🍽️</span>
+      <span class="goal-label">Everyday</span>
+      <span class="goal-desc">Quick & delicious meals</span>
+    </div>
+    <div class="goal-btn" id="goal-diet" onclick="setGoal('diet', this)">
+      <span class="goal-icon">🥗</span>
+      <span class="goal-label">Weight Loss</span>
+      <span class="goal-desc">Low-calorie, filling</span>
+    </div>
+    <div class="goal-btn" id="goal-bulk" onclick="setGoal('bulk', this)">
+      <span class="goal-icon">💪</span>
+      <span class="goal-label">Muscle Gain</span>
+      <span class="goal-desc">High-protein meals</span>
+    </div>
+    <div class="goal-btn" id="goal-vegan" onclick="setGoal('vegan', this)">
+      <span class="goal-icon">🌱</span>
+      <span class="goal-label">Vegan</span>
+      <span class="goal-desc">100% plant-based</span>
+    </div>
+  </div>
+
+  <!-- Ingredients -->
+  <p class="section-label">Common ingredients</p>
+  <div class="quick-chips" id="quick-chips">
+    <span class="chip" onclick="toggleChip(this,'eggs')">eggs</span>
+    <span class="chip" onclick="toggleChip(this,'chicken breast')">chicken breast</span>
+    <span class="chip" onclick="toggleChip(this,'garlic')">garlic</span>
+    <span class="chip" onclick="toggleChip(this,'onion')">onion</span>
+    <span class="chip" onclick="toggleChip(this,'pasta')">pasta</span>
+    <span class="chip" onclick="toggleChip(this,'potato')">potato</span>
+    <span class="chip" onclick="toggleChip(this,'butter')">butter</span>
+    <span class="chip" onclick="toggleChip(this,'canned tomatoes')">canned tomatoes</span>
+    <span class="chip" onclick="toggleChip(this,'cheese')">cheese</span>
+    <span class="chip" onclick="toggleChip(this,'ground beef')">ground beef</span>
+    <span class="chip" onclick="toggleChip(this,'spinach')">spinach</span>
+    <span class="chip" onclick="toggleChip(this,'rice')">rice</span>
+    <span class="chip" onclick="toggleChip(this,'lemon')">lemon</span>
+    <span class="chip" onclick="toggleChip(this,'mushrooms')">mushrooms</span>
+    <span class="chip" onclick="toggleChip(this,'tofu')">tofu</span>
+    <span class="chip" onclick="toggleChip(this,'Greek yogurt')">Greek yogurt</span>
+  </div>
+
+  <p class="section-label">Or type your own</p>
+  <div class="input-row">
+    <input type="text" id="ing-input" placeholder="e.g. salmon, broccoli, soy sauce..." onkeydown="if(event.key==='Enter')addIng()" />
+    <button class="add-btn" onclick="addIng()">Add</button>
+  </div>
+
+  <div class="tag-list" id="tag-list">
+    <span class="tag-empty">Tap ingredients above or type your own</span>
+  </div>
+
+  <hr class="divider" />
+  <button class="gen-btn" id="gen-btn" onclick="getRecipes()">Find my recipes →</button>
+  <div id="results-area"></div>
+</div>
+
+<div class="footer">Fridge Recipe AI &nbsp;·&nbsp; Powered by Claude</div>
+
+<script>
+  let ingredients = new Set();
+  let currentGoal = 'normal';
+  let allShoppingItems = [];
+  let recipeData = [];
+
+  const goalLabels = {
+    normal: 'everyday cooking',
+    diet: 'weight loss (low-calorie, high-fiber)',
+    bulk: 'muscle gain (high-protein)',
+    vegan: 'vegan (strictly plant-based, no meat, dairy or eggs)'
+  };
+
+  function setGoal(goal, el) {
+    currentGoal = goal;
+    document.querySelectorAll('.goal-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function toggleChip(el, name) {
+    if (ingredients.has(name)) { ingredients.delete(name); el.classList.remove('active'); }
+    else { ingredients.add(name); el.classList.add('active'); }
+    renderTags();
+  }
+
+  function addIng() {
+    const input = document.getElementById('ing-input');
+    const val = input.value.trim().toLowerCase();
+    if (val && !ingredients.has(val)) { ingredients.add(val); renderTags(); }
+    input.value = ''; input.focus();
+  }
+
+  function removeIng(name) {
+    ingredients.delete(name);
+    document.querySelectorAll('.chip').forEach(c => { if(c.textContent.trim()===name) c.classList.remove('active'); });
+    renderTags();
+  }
+
+  function renderTags() {
+    const list = document.getElementById('tag-list');
+    if (ingredients.size === 0) {
+      list.innerHTML = '<span class="tag-empty">Tap ingredients above or type your own</span>';
+    } else {
+      list.innerHTML = [...ingredients].map(i =>
+        `<span class="tag">${i}<button class="tag-remove" onclick="removeIng('${i}')">&times;</button></span>`
+      ).join('');
+    }
+  }
+
+  function diffClass(d) {
+    const l = (d||'').toLowerCase();
+    if (l.includes('easy')) return 'badge-easy';
+    if (l.includes('hard')) return 'badge-hard';
+    return 'badge-medium';
+  }
+
+  function toggleSection(btnEl, sectionId, openText, closeText) {
+    const el = document.getElementById(sectionId);
+    const isOpen = el.classList.toggle('visible');
+    btnEl.textContent = isOpen ? closeText : openText;
+    btnEl.classList.toggle('active', isOpen);
+  }
+
+  function toggleCheck(el, itemId) {
+    el.classList.toggle('checked');
+    const row = document.getElementById(itemId);
+    if (row) row.classList.toggle('checked-item');
+  }
+
+  function copyList() {
+    const items = allShoppingItems.map(i => '• ' + i).join('\n');
+    navigator.clipboard.writeText('🛒 Shopping List\n\n' + items).then(() => {
+      const btn = document.querySelector('.copy-btn');
+      btn.textContent = 'Copied!';
+      setTimeout(() => btn.textContent = 'Copy list to clipboard', 1500);
+    });
+  }
+
+  function renderShoppingPanel(recipeIdx, items) {
+    return `
+      <div class="shopping-panel" id="shop-${recipeIdx}">
+        <p class="shopping-title">🛒 Ingredients to buy</p>
+        ${items.map((item, j) => `
+          <div class="shop-item" id="shop-item-${recipeIdx}-${j}">
+            <div class="shop-check" onclick="toggleCheck(this,'shop-item-${recipeIdx}-${j}')"></div>
+            <span>${item}</span>
+          </div>`).join('')}
+        <p class="shop-note">Items you likely don't have based on your fridge</p>
+      </div>`;
+  }
+
+  function renderGlobalShoppingList() {
+    if (allShoppingItems.length === 0) return '';
+    return `
+      <div class="global-shop">
+        <p class="global-shop-title">Complete Shopping List</p>
+        <p class="global-shop-sub">Everything you need for all 3 recipes</p>
+        ${allShoppingItems.map((item, i) => `
+          <div class="shop-item" id="global-item-${i}">
+            <div class="shop-check" onclick="toggleCheck(this,'global-item-${i}')"></div>
+            <span>${item}</span>
+          </div>`).join('')}
+        <button class="copy-btn" onclick="copyList()">Copy list to clipboard</button>
+      </div>`;
+  }
+
+  async function getRecipes() {
+    if (ingredients.size === 0) { alert('Please add at least one ingredient!'); return; }
+    const btn = document.getElementById('gen-btn');
+    const area = document.getElementById('results-area');
+    btn.disabled = true;
+    btn.textContent = 'Finding your recipes...';
+    area.innerHTML = `<div class="loading-state"><div class="loading-dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div><p class="loading-text">Crafting recipes for your goal...</p></div>`;
+
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 2500,
+          messages: [{
+            role: 'user',
+            content: `You are a creative chef and nutritionist. The user's goal is ${goalLabels[currentGoal]}.
+Available fridge ingredients: ${[...ingredients].join(', ')}
+
+Create 3 recipes optimized for the user's goal using mainly these ingredients (common pantry staples like salt, pepper, oil, spices allowed).
+
+Reply ONLY with valid JSON array, no markdown:
+[
+  {
+    "name": "Recipe Name",
+    "desc": "One appetizing sentence about this dish.",
+    "time": "25 mins",
+    "difficulty": "Easy",
+    "calories": "~420 kcal",
+    "protein": "32g protein",
+    "steps": ["Step 1.", "Step 2.", "Step 3.", "Step 4."],
+    "shopping": ["ingredient to buy 1", "ingredient to buy 2"]
+  }
+]
+
+For shopping list: only include ingredients the user does NOT already have but would make the recipe much better. Max 4 items per recipe. If nothing is needed, use empty array [].`
+          }]
+        })
+      });
+
+      const data = await res.json();
+      const raw = data.content.map(b => b.text || '').join('');
+      const clean = raw.replace(/```json|```/g, '').trim();
+      recipeData = JSON.parse(clean);
+
+      // Collect all unique shopping items
+      const shopSet = new Set();
+      recipeData.forEach(r => (r.shopping || []).forEach(s => shopSet.add(s)));
+      allShoppingItems = [...shopSet];
+
+      area.innerHTML = `
+        <div class="results">
+          <div class="results-header">
+            <span class="results-title">Your recipes</span>
+            <span class="results-count">${recipeData.length} ideas</span>
+          </div>
+          ${recipeData.map((r, i) => `
+            <div class="recipe-card">
+              <p class="recipe-name">${r.name}</p>
+              <p class="recipe-desc">${r.desc}</p>
+              <div class="meta-row">
+                <span class="badge badge-time">${r.time}</span>
+                <span class="badge ${diffClass(r.difficulty)}">${r.difficulty}</span>
+                <span class="badge badge-cal">${r.calories}</span>
+                <span class="badge badge-protein">${r.protein}</span>
+              </div>
+              <div class="card-actions">
+                <button class="action-btn" onclick="toggleSection(this,'steps-${i}','Show steps','Hide steps')">Show steps</button>
+                ${r.shopping && r.shopping.length > 0
+                  ? `<button class="action-btn" onclick="toggleSection(this,'shop-${i}','Shopping list','Hide list')">Shopping list</button>`
+                  : `<button class="action-btn" style="opacity:.4;cursor:default;">✓ No shopping needed</button>`}
+              </div>
+              <div class="steps-list" id="steps-${i}">
+                ${r.steps.map((s,n) => `<div class="step-item"><span class="step-num">${n+1}</span><span>${s}</span></div>`).join('')}
+              </div>
+              ${renderShoppingPanel(i, r.shopping || [])}
+            </div>`).join('')}
+          ${renderGlobalShoppingList()}
+        </div>`;
+    } catch(e) {
+      area.innerHTML = '<div class="state-msg">Something went wrong. Please try again!</div>';
+    }
+
+    btn.disabled = false;
+    btn.textContent = 'Find my recipes →';
+  }
+</script>
+</body>
+</html>
